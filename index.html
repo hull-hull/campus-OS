@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CampusOS — 大学生活管理</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+JP:wght@300;400;500;700&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #161920;
+    --surface2: #1e2130;
+    --border: #2a2f42;
+    --accent: #7c6ef0;
+    --accent2: #4ecdc4;
+    --accent3: #f7c94b;
+    --danger: #ff6b6b;
+    --success: #51cf66;
+    --text: #e8eaf0;
+    --text2: #8b90a7;
+    --text3: #555b72;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── Layout ─── */
+  .app {
+    display: grid;
+    grid-template-rows: 60px 1fr 64px;
+    height: 100vh;
+  }
+
+  /* ─── Header ─── */
+  header {
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    gap: 16px;
+    position: relative;
+    z-index: 10;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+  .logo span { color: var(--accent); }
+
+  .header-date {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--text2);
+    text-align: right;
+  }
+  .header-date strong { color: var(--accent3); font-size: 13px; }
+
+  .deadline-badge {
+    background: rgba(255,107,107,0.15);
+    border: 1px solid rgba(255,107,107,0.3);
+    color: var(--danger);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.2s;
+    white-space: nowrap;
+  }
+  .deadline-badge:hover { background: rgba(255,107,107,0.25); }
+  .deadline-badge.hidden { display: none; }
+
+  /* ─── Main ─── */
+  main {
+    overflow: hidden;
+    position: relative;
+  }
+
+  .tab-content {
+    display: none;
+    height: 100%;
+    overflow-y: auto;
+    padding: 20px;
+  }
+  .tab-content.active { display: flex; flex-direction: column; gap: 16px; }
+
+  /* ─── Bottom Nav ─── */
+  nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  .nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 0;
+    background: none;
+    border: none;
+    color: var(--text3);
+    font-size: 10px;
+    font-family: 'Noto Sans JP', sans-serif;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .nav-btn svg { width: 22px; height: 22px; }
+  .nav-btn.active { color: var(--accent); }
+
+  /* ─── Section Title ─── */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .add-btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 8px 16px;
+    font-size: 13px;
+    font-family: 'Noto Sans JP', sans-serif;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .add-btn:hover { opacity: 0.85; }
+
+  /* ─── Timetable ─── */
+  .timetable-wrapper {
+    flex: 1;
+    overflow-x: auto;
+  }
+
+  .timetable {
+    display: grid;
+    grid-template-columns: 48px repeat(5, 1fr);
+    gap: 6px;
+    min-width: 440px;
+  }
+
+  .tt-header {
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    padding: 8px 4px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text2);
+  }
+  .tt-header.today { color: var(--accent); background: rgba(124,110,240,0.12); }
+
+  .tt-period {
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    padding: 8px 4px;
+    text-align: center;
+    font-size: 10px;
+    color: var(--text3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+  }
+  .tt-period strong { font-size: 13px; color: var(--text2); display: block; }
+
+  .tt-cell {
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    min-height: 62px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+    overflow: hidden;
+    position: relative;
+  }
+  .tt-cell:hover { border-color: var(--border); background: var(--surface); }
+  .tt-cell.empty:hover::after {
+    content: '+';
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: var(--text3);
+  }
+
+  .tt-cell-inner {
+    padding: 8px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .tt-cell-name {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: white;
+  }
+  .tt-cell-room {
+    font-size: 10px;
+    color: rgba(255,255,255,0.6);
+  }
+  .tt-cell-teacher {
+    font-size: 10px;
+    color: rgba(255,255,255,0.5);
+    margin-top: auto;
+  }
+
+  /* ─── Course Cards ─── */
+  .course-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .course-card {
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    transition: background 0.2s;
+    border: 1px solid transparent;
+  }
+  .course-card:hover { background: var(--surface); border-color: var(--border); }
+
+  .course-color-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .course-info { flex: 1; min-width: 0; }
+  .course-name { font-size: 14px; font-weight: 500; }
+  .course-meta { font-size: 12px; color: var(--text2); margin-top: 3px; }
+
+  .course-credits {
+    background: rgba(124,110,240,0.15);
+    color: var(--accent);
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* ─── Assignment Cards ─── */
+  .assignment-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .assignment-card {
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    border: 1px solid transparent;
+    transition: all 0.2s;
+  }
+  .assignment-card.overdue { border-color: rgba(255,107,107,0.3); }
+  .assignment-card.done { opacity: 0.5; }
+
+  .status-toggle {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .status-toggle:hover { border-color: var(--accent); }
+  .status-toggle.done {
+    background: var(--success);
+    border-color: var(--success);
+  }
+  .status-toggle.done::after {
+    content: '✓';
+    color: white;
+    font-size: 11px;
+  }
+
+  .assignment-info { flex: 1; min-width: 0; }
+  .assignment-title {
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+  .assignment-card.done .assignment-title { text-decoration: line-through; }
+
+  .assignment-meta {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .course-tag {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(124,110,240,0.15);
+    color: var(--accent);
+  }
+
+  .due-date {
+    font-size: 11px;
+    color: var(--text2);
+  }
+  .due-date.overdue { color: var(--danger); }
+  .due-date.soon { color: var(--accent3); }
+
+  .priority-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 8px;
+  }
+
+  .delete-btn {
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    transition: color 0.2s;
+    font-size: 14px;
+  }
+  .delete-btn:hover { color: var(--danger); }
+
+  /* ─── Attendance ─── */
+  .att-course-card {
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .att-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .att-info { flex: 1; }
+  .att-name { font-size: 14px; font-weight: 500; }
+  .att-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+  .att-remaining {
+    text-align: right;
+  }
+  .att-remaining-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .att-remaining-num.danger { color: var(--danger); }
+  .att-remaining-num.warning { color: var(--accent3); }
+  .att-remaining-num.ok { color: var(--success); }
+  .att-remaining-label { font-size: 10px; color: var(--text2); }
+
+  .att-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .att-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s;
+  }
+
+  .att-controls {
+    display: flex;
+    gap: 8px;
+  }
+
+  .att-btn {
+    flex: 1;
+    padding: 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: none;
+    color: var(--text2);
+    font-size: 12px;
+    font-family: 'Noto Sans JP', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .att-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .att-btn.present { border-color: var(--success); color: var(--success); background: rgba(81,207,102,0.1); }
+  .att-btn.absent { border-color: var(--danger); color: var(--danger); background: rgba(255,107,107,0.1); }
+
+  /* ─── GPA ─── */
+  .gpa-card {
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+
+  .gpa-display {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .gpa-number {
+    font-family: 'Syne', sans-serif;
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--accent);
+  }
+
+  .gpa-unit { font-size: 16px; color: var(--text2); padding-bottom: 8px; }
+
+  .gpa-rows { display: flex; flex-direction: column; gap: 10px; }
+
+  .gpa-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .gpa-course-name { flex: 1; font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .gpa-grade-select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13px;
+    padding: 5px 8px;
+    cursor: pointer;
+    outline: none;
+    width: 80px;
+  }
+
+  .gpa-grade-select:focus { border-color: var(--accent); }
+
+  .gpa-points {
+    font-size: 12px;
+    color: var(--text2);
+    width: 40px;
+    text-align: right;
+  }
+
+  .gpa-meter {
+    margin-top: 16px;
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .gpa-meter-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* ─── Modal ─── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    padding: 24px 20px 36px;
+    width: 100%;
+    max-width: 500px;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: slideUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(60px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal-handle {
+    width: 36px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 20px;
+  }
+
+  .form-group { margin-bottom: 14px; }
+  .form-label {
+    display: block;
+    font-size: 11px;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+
+  .form-input, .form-select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus, .form-select:focus { border-color: var(--accent); }
+
+  .color-picker-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .color-swatch {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.15s;
+  }
+  .color-swatch:hover { transform: scale(1.2); }
+  .color-swatch.selected { border-color: white; transform: scale(1.15); }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .btn-cancel {
+    flex: 1;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: none;
+    color: var(--text2);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .btn-save {
+    flex: 2;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: var(--accent);
+    color: white;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .btn-save:hover { opacity: 0.85; }
+
+  .btn-delete {
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(255,107,107,0.3);
+    background: rgba(255,107,107,0.1);
+    color: var(--danger);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  /* ─── Empty state ─── */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text3);
+    font-size: 14px;
+  }
+  .empty-state .emoji { font-size: 40px; margin-bottom: 12px; }
+
+  /* ─── Scrollbar ─── */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ─── Today highlight ─── */
+  .today-strip {
+    background: rgba(124,110,240,0.08);
+    border: 1px solid rgba(124,110,240,0.2);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .today-strip-label { color: var(--accent); font-weight: 700; font-size: 11px; text-transform: uppercase; }
+
+  @media (min-width: 600px) {
+    .timetable {
+      gap: 8px;
+    }
+    .tt-cell { min-height: 76px; }
+    .tab-content { padding: 24px; }
+    nav { max-width: 500px; margin: 0 auto; }
+  }
+</style>
+
+  <!-- PWA: Manifest (inline) -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0d0f14">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CampusOS">
+  <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAAEd0lEQVR4nO3dLXIUQQCG4YXiDFShgscgOQQiBofOodA4DIJDIDHxoKjiEqC2oKj96Znp7une73lkNlRGfO/0bEIlhwMAAAAAAADcoCd7X8Aaz1+8/L33NXDar5/fp9rU8Bdr7PMbOYohL8zob9doMQx1MYafY5QQhrgIw8+1dwi7fnHD52ivEHb5oobPOb1DeNrzix0Oxs9lvffRrTbDZ6kep0GXE8D4WaPHbpoHYPxs0Xo/TQMwfmpouaNmARg/NbXaU5MAjJ8WWuyqegDGT0u191U1AOOnh5o7qxaA8dNTrb1VCcD42UON3XX/rxAwks0BuPuzp6372xSA8TOCLTv0CES01QG4+zOStXt0AhBtVQDu/oxozS6dAERbHIC7PyNbuk8nANEWBeDuzwyW7NQJQDQBEK04AI8/zKR0r04AogmAaAIgmgCIVhSAN8DMqGS3TgCiCYBoz/a+gC0e3n07+fEPn153vQ7mNe0JcG78116DfxX9AYKR3gQvHbfTINu1P7Ix7QkANUwVwJpHG49DXDJNAFuGLALOmSYAaEEARBMA0QRANAEQTQBEEwDRBEA0ARBNAEQTANEEQDQBEE0ARBMA0QRANAEQTQBEm/r3Au3lzZePJz/+9e37zlfCVk6Ahc6N/9prjMkJUKh03MfPcxrMwQlANAEUWPNo43FoDgK4YsuQRTA+ARBNAEQTANEEQDQBEE0ARBMA0QRANAEQTQBEEwDRBEA0ARBNAEQTANEEQDQBEE0ARBMA0fxalMn8+Pzq5Mfv7h87X8ltcAJM5Nz4r73GeU6ACZSO+/h5ToNyTgCiCWBwax5tPA6VE8DAtgxZBGUEQDQBEE0ARBMA0QRANAEQTQBEEwDRBEA0ARBNAEQTANEEQDQBEE0ARBMA0QRANAEQTQBEEwDRBEA0ARBNAEQTANEEQDQBEE0ARBMA0QRANAEQTQBEEwDRBEA0ARBNAEQTANEEQDQBXPH17ftd/i19CKDAmiHXGP+Wv/jur8WXEcDg1gzZ+Ms92/sCZnG8o7/58rHo85iDE2ChSwNvNf67+8eiu3rp5/GXE2CFve7yd/ePhx+fX519jeUEMBlDr8sjENGKAvj18/uT1hcCtZXsdpoT4MOn17v8W27bNAEcDuuGbPxcMlUAUFvxs/3zFy9/t7yQpR7efbv4ujs/Vd8DjPZG+NLAjZ/SvS4a9WinAJxTGoD3AERbFMBoj0FwypKdOgGItjgApwAjW7pPJwDRVgXgFGBEa3bpBCDa6gCcAoxk7R6dAETbFIBTgBFs2eHmE0AE7Gnr/jwCEa1KAE4B9lBjd9VOABHQU629VX0EEgE91NxZ9fcAIqCl2vtq8iZYBLTQYlfNvgskAmpqtaem3wYVATW03FHznwOIgC1a76fLD8JEwBo9dtN9mH6zBNf0vGF2/68QTgMu6b2PXcfoNOBorxvjEHdjIeTa+4lgiACOhJBj7+EfDXER/xPC7Rpl+EdDXcwpYpjfaKP/17AXdokoxjXy2AEAAAAAgCx/ALsSNaglreu5AAAAAElFTkSuQmCC">
+
+  <!-- PWA install banner style -->
+  <style>
+  /* ─── Safe area (notch/home indicator) ─── */
+  .app {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  nav {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* ─── Install Banner ─── */
+  #installBanner {
+    display: none;
+    position: fixed;
+    bottom: 72px;
+    left: 12px;
+    right: 12px;
+    background: linear-gradient(135deg, #1e2130, #2a2f42);
+    border: 1px solid #7c6ef0;
+    border-radius: 16px;
+    padding: 14px 16px;
+    z-index: 200;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    animation: slideUpBanner 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes slideUpBanner {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  #installBanner.show { display: flex; gap: 12px; align-items: center; }
+  .install-icon { font-size: 28px; flex-shrink: 0; }
+  .install-text { flex: 1; }
+  .install-text strong { display: block; font-size: 13px; color: #e8eaf0; margin-bottom: 2px; }
+  .install-text span { font-size: 11px; color: #8b90a7; }
+  .install-actions { display: flex; flex-direction: column; gap: 6px; }
+  .btn-install {
+    background: #7c6ef0;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-dismiss {
+    background: none;
+    border: none;
+    color: #555b72;
+    font-size: 11px;
+    cursor: pointer;
+    text-align: center;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+
+  /* ─── Offline indicator ─── */
+  #offlineBar {
+    display: none;
+    background: #ff6b6b;
+    color: white;
+    text-align: center;
+    font-size: 12px;
+    padding: 6px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 300;
+  }
+  #offlineBar.show { display: block; }
+
+  /* ─── Update toast ─── */
+  #updateToast {
+    display: none;
+    position: fixed;
+    top: 70px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e2130;
+    border: 1px solid #4ecdc4;
+    border-radius: 12px;
+    padding: 10px 18px;
+    font-size: 13px;
+    color: #4ecdc4;
+    z-index: 300;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  #updateToast.show { display: block; animation: fadeIn 0.3s; }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+  /* ─── Splash / loading ─── */
+  #splash {
+    position: fixed;
+    inset: 0;
+    background: #0d0f14;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    z-index: 999;
+    transition: opacity 0.4s;
+  }
+  #splash.hidden { opacity: 0; pointer-events: none; }
+  .splash-logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    color: #e8eaf0;
+  }
+  .splash-logo span { color: #7c6ef0; }
+  .splash-sub { font-size: 13px; color: #555b72; }
+  .splash-bar {
+    width: 120px;
+    height: 3px;
+    background: #1e2130;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .splash-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #7c6ef0, #4ecdc4);
+    border-radius: 2px;
+    animation: loadBar 0.8s ease forwards;
+  }
+  @keyframes loadBar {
+    from { width: 0%; }
+    to { width: 100%; }
+  }
+  </style>
+
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">Campus<span>OS</span></div>
+    <div id="deadlineBadge" class="deadline-badge hidden" onclick="switchTab('assignments')"></div>
+    <div class="header-date">
+      <strong id="headerDay"></strong><br>
+      <span id="headerDate"></span>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main>
+
+    <!-- Tab: Timetable -->
+    <div class="tab-content active" id="tab-timetable">
+      <div class="section-title">
+        時間割
+        <button class="add-btn" onclick="openCourseModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:14px;height:14px"><path d="M12 5v14M5 12h14"/></svg>
+          授業追加
+        </button>
+      </div>
+      <div class="today-strip" id="todayStrip"></div>
+      <div class="timetable-wrapper">
+        <div class="timetable" id="timetable"></div>
+      </div>
+    </div>
+
+    <!-- Tab: Assignments -->
+    <div class="tab-content" id="tab-assignments">
+      <div class="section-title">
+        課題・TODO
+        <button class="add-btn" onclick="openAssignmentModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:14px;height:14px"><path d="M12 5v14M5 12h14"/></svg>
+          追加
+        </button>
+      </div>
+      <div class="assignment-list" id="assignmentList"></div>
+    </div>
+
+    <!-- Tab: Attendance -->
+    <div class="tab-content" id="tab-attendance">
+      <div class="section-title">出欠管理</div>
+      <div id="attendanceList"></div>
+    </div>
+
+    <!-- Tab: GPA -->
+    <div class="tab-content" id="tab-gpa">
+      <div class="section-title">GPA シミュレーター</div>
+      <div class="gpa-card">
+        <div class="gpa-display">
+          <div class="gpa-number" id="gpaNumber">—</div>
+          <div class="gpa-unit">/ 4.0</div>
+        </div>
+        <div class="gpa-meter"><div class="gpa-meter-fill" id="gpaMeter" style="width:0%"></div></div>
+        <div style="height:16px"></div>
+        <div class="gpa-rows" id="gpaRows"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Bottom Nav -->
+  <nav>
+    <button class="nav-btn active" onclick="switchTab('timetable')" id="nav-timetable">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      時間割
+    </button>
+    <button class="nav-btn" onclick="switchTab('assignments')" id="nav-assignments">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      課題
+    </button>
+    <button class="nav-btn" onclick="switchTab('attendance')" id="nav-attendance">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      出欠
+    </button>
+    <button class="nav-btn" onclick="switchTab('gpa')" id="nav-gpa">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+      GPA
+    </button>
+  </nav>
+</div>
+
+<!-- Course Modal -->
+<div class="modal-overlay" id="courseModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="courseModalTitle">授業を追加</div>
+    <div class="form-group">
+      <label class="form-label">授業名</label>
+      <input class="form-input" id="cName" placeholder="例：線形代数学">
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="form-group">
+        <label class="form-label">曜日</label>
+        <select class="form-select" id="cDay">
+          <option value="0">月曜</option>
+          <option value="1">火曜</option>
+          <option value="2">水曜</option>
+          <option value="3">木曜</option>
+          <option value="4">金曜</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">時限</label>
+        <select class="form-select" id="cPeriod">
+          <option value="1">1限</option>
+          <option value="2">2限</option>
+          <option value="3">3限</option>
+          <option value="4">4限</option>
+          <option value="5">5限</option>
+          <option value="6">6限</option>
+          <option value="7">7限</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="form-group">
+        <label class="form-label">教室</label>
+        <input class="form-input" id="cRoom" placeholder="例：A棟301">
+      </div>
+      <div class="form-group">
+        <label class="form-label">単位数</label>
+        <select class="form-select" id="cCredits">
+          <option value="1">1単位</option>
+          <option value="2">2単位</option>
+          <option value="3">3単位</option>
+          <option value="4">4単位</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">担当教員</label>
+      <input class="form-input" id="cTeacher" placeholder="例：山田 太郎">
+    </div>
+    <div class="form-group">
+      <label class="form-label">最大欠席可能回数</label>
+      <input class="form-input" id="cMaxAbsences" type="number" min="0" max="20" placeholder="例：5">
+    </div>
+    <div class="form-group">
+      <label class="form-label">カラー</label>
+      <div class="color-picker-row" id="colorPicker"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-delete" id="courseDeleteBtn" style="display:none" onclick="deleteCourse()">削除</button>
+      <button class="btn-cancel" onclick="closeModal('courseModal')">キャンセル</button>
+      <button class="btn-save" onclick="saveCourse()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Assignment Modal -->
+<div class="modal-overlay" id="assignmentModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">課題を追加</div>
+    <div class="form-group">
+      <label class="form-label">タイトル</label>
+      <input class="form-input" id="aTitle" placeholder="例：レポート第3章">
+    </div>
+    <div class="form-group">
+      <label class="form-label">授業</label>
+      <select class="form-select" id="aCourse"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">締め切り</label>
+      <input class="form-input" id="aDue" type="date">
+    </div>
+    <div class="form-group">
+      <label class="form-label">優先度</label>
+      <select class="form-select" id="aPriority">
+        <option value="high">🔴 高</option>
+        <option value="medium" selected>🟡 中</option>
+        <option value="low">🟢 低</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('assignmentModal')">キャンセル</button>
+      <button class="btn-save" onclick="saveAssignment()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Data Layer (localStorage) ───────────────────────────────────────────────
+
+const DB = {
+  getCourses: () => JSON.parse(localStorage.getItem('courses') || '[]'),
+  saveCourses: (d) => localStorage.setItem('courses', JSON.stringify(d)),
+  getAssignments: () => JSON.parse(localStorage.getItem('assignments') || '[]'),
+  saveAssignments: (d) => localStorage.setItem('assignments', JSON.stringify(d)),
+  getAttendance: () => JSON.parse(localStorage.getItem('attendance') || '{}'),
+  saveAttendance: (d) => localStorage.setItem('attendance', JSON.stringify(d)),
+  getGrades: () => JSON.parse(localStorage.getItem('grades') || '{}'),
+  saveGrades: (d) => localStorage.setItem('grades', JSON.stringify(d)),
+};
+
+// ─── Constants ────────────────────────────────────────────────────────────────
+
+const DAYS = ['月', '火', '水', '木', '金'];
+const PERIODS = [
+  '1限\n09:30〜10:20',
+  '2限\n10:30〜11:20',
+  '3限\n11:30〜12:20',
+  '4限\n13:15〜14:05',
+  '5限\n14:15〜15:05',
+  '6限\n15:15〜16:05',
+  '7限\n16:15〜17:05',
+];
+const COLORS = [
+  '#7c6ef0', '#4ecdc4', '#f7c94b', '#ff6b6b', '#51cf66',
+  '#ff9f43', '#a29bfe', '#fd79a8', '#00cec9', '#6c5ce7',
+  '#e17055', '#74b9ff', '#55efc4', '#fdcb6e', '#fab1a0'
+];
+const GRADE_POINTS = { 'S': 4.0, 'A': 4.0, 'B': 3.0, 'C': 2.0, 'D': 1.0, 'F': 0.0, '—': null };
+
+let editingCourseId = null;
+let selectedColor = COLORS[0];
+
+// ─── Utilities ────────────────────────────────────────────────────────────────
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function todayJSDay() { return new Date().getDay(); } // 0=Sun,1=Mon...
+
+function formatDate(str) {
+  if (!str) return '締切なし';
+  const d = new Date(str + 'T00:00:00');
+  const m = d.getMonth() + 1, day = d.getDate();
+  return `${m}/${day}`;
+}
+
+function daysUntil(str) {
+  if (!str) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const due = new Date(str + 'T00:00:00');
+  return Math.ceil((due - today) / 86400000);
+}
+
+function courseById(id) {
+  return DB.getCourses().find(c => c.id === id);
+}
+
+// ─── Header ──────────────────────────────────────────────────────────────────
+
+function initHeader() {
+  const now = new Date();
+  const weekdays = ['日','月','火','水','木','金','土'];
+  document.getElementById('headerDay').textContent = weekdays[now.getDay()] + '曜日';
+  document.getElementById('headerDate').textContent =
+    `${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()}`;
+  updateDeadlineBadge();
+}
+
+function updateDeadlineBadge() {
+  const assignments = DB.getAssignments().filter(a => a.status !== 'done');
+  const urgent = assignments.filter(a => {
+    const d = daysUntil(a.due);
+    return d !== null && d <= 3 && d >= 0;
+  });
+  const badge = document.getElementById('deadlineBadge');
+  if (urgent.length > 0) {
+    badge.textContent = `⚠ ${urgent.length}件が3日以内に締切`;
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+}
+
+// ─── Tab Navigation ───────────────────────────────────────────────────────────
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('nav-' + tab).classList.add('active');
+  if (tab === 'timetable') renderTimetable();
+  if (tab === 'assignments') renderAssignments();
+  if (tab === 'attendance') renderAttendance();
+  if (tab === 'gpa') renderGPA();
+}
+
+// ─── Timetable ────────────────────────────────────────────────────────────────
+
+function renderTimetable() {
+  const tt = document.getElementById('timetable');
+  tt.innerHTML = '';
+  const courses = DB.getCourses();
+  const todayIdx = todayJSDay() - 1; // Mon=0
+
+  // Build lookup map
+  const map = {};
+  courses.forEach(c => { map[`${c.day}-${c.period}`] = c; });
+
+  // Today strip
+  const strip = document.getElementById('todayStrip');
+  if (todayIdx >= 0 && todayIdx <= 4) {
+    const todayCourses = courses.filter(c => c.day == todayIdx);
+    if (todayCourses.length > 0) {
+      strip.innerHTML = `<span class="today-strip-label">今日</span>` +
+        todayCourses.map(c => `<span style="color:${c.color};font-weight:600">${c.name}</span>`).join(' · ');
+    } else {
+      strip.innerHTML = `<span class="today-strip-label">今日</span> <span style="color:var(--text3)">授業なし</span>`;
+    }
+    strip.style.display = 'flex';
+  } else {
+    strip.style.display = 'none';
+  }
+
+  // Empty corner
+  tt.appendChild(Object.assign(document.createElement('div'), { className: 'tt-header' }));
+
+  // Day headers
+  DAYS.forEach((d, i) => {
+    const el = document.createElement('div');
+    el.className = 'tt-header' + (i === todayIdx ? ' today' : '');
+    el.textContent = d;
+    tt.appendChild(el);
+  });
+
+  // Rows
+  for (let p = 1; p <= 7; p++) {
+
+    // 3限と4限の間に昼休みセパレーター
+    if (p === 4) {
+      const sep = document.createElement('div');
+      sep.style.cssText = 'grid-column: 1 / -1; display:flex; align-items:center; gap:8px; padding:2px 0;';
+      sep.innerHTML = `<div style="flex:1;height:1px;background:var(--border)"></div>
+        <span style="font-size:10px;color:var(--text3);white-space:nowrap">🌙 昼休み 12:20〜13:15</span>
+        <div style="flex:1;height:1px;background:var(--border)"></div>`;
+      tt.appendChild(sep);
+    }
+
+    const pe = document.createElement('div');
+    pe.className = 'tt-period';
+    const parts = PERIODS[p-1].split('\n');
+    pe.innerHTML = `<strong>${parts[0]}</strong><span>${parts[1]}</span>`;
+    tt.appendChild(pe);
+
+    for (let d = 0; d < 5; d++) {
+      const course = map[`${d}-${p}`];
+      const cell = document.createElement('div');
+      cell.className = 'tt-cell' + (course ? '' : ' empty');
+
+      if (course) {
+        cell.style.background = course.color + '22';
+        cell.style.borderColor = course.color + '55';
+        cell.innerHTML = `<div class="tt-cell-inner">
+          <div class="tt-cell-name" style="color:${course.color}">${course.name}</div>
+          <div class="tt-cell-room">${course.room || ''}</div>
+          <div class="tt-cell-teacher">${course.teacher || ''}</div>
+        </div>`;
+        cell.onclick = () => openCourseModal(course, d, p);
+      } else {
+        cell.onclick = () => openCourseModal(null, d, p);
+      }
+
+      tt.appendChild(cell);
+    }
+  }
+}
+
+// ─── Course Modal ─────────────────────────────────────────────────────────────
+
+function buildColorPicker() {
+  const picker = document.getElementById('colorPicker');
+  picker.innerHTML = '';
+  COLORS.forEach(c => {
+    const sw = document.createElement('div');
+    sw.className = 'color-swatch' + (c === selectedColor ? ' selected' : '');
+    sw.style.background = c;
+    sw.onclick = () => {
+      selectedColor = c;
+      document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+      sw.classList.add('selected');
+    };
+    picker.appendChild(sw);
+  });
+}
+
+function openCourseModal(course = null, day = 0, period = 1) {
+  editingCourseId = course ? course.id : null;
+  selectedColor = course ? course.color : COLORS[Math.floor(Math.random() * COLORS.length)];
+
+  document.getElementById('courseModalTitle').textContent = course ? '授業を編集' : '授業を追加';
+  document.getElementById('cName').value = course ? course.name : '';
+  document.getElementById('cDay').value = course ? course.day : day;
+  document.getElementById('cPeriod').value = course ? course.period : period;
+  document.getElementById('cRoom').value = course ? (course.room || '') : '';
+  document.getElementById('cCredits').value = course ? (course.credits || 2) : 2;
+  document.getElementById('cTeacher').value = course ? (course.teacher || '') : '';
+  document.getElementById('cMaxAbsences').value = course ? (course.maxAbsences || 5) : 5;
+  document.getElementById('courseDeleteBtn').style.display = course ? 'block' : 'none';
+
+  buildColorPicker();
+  openModal('courseModal');
+}
+
+function saveCourse() {
+  const name = document.getElementById('cName').value.trim();
+  if (!name) { alert('授業名を入力してください'); return; }
+
+  const courses = DB.getCourses();
+  const data = {
+    id: editingCourseId || uid(),
+    name,
+    day: parseInt(document.getElementById('cDay').value),
+    period: parseInt(document.getElementById('cPeriod').value),
+    room: document.getElementById('cRoom').value.trim(),
+    credits: parseInt(document.getElementById('cCredits').value),
+    teacher: document.getElementById('cTeacher').value.trim(),
+    maxAbsences: parseInt(document.getElementById('cMaxAbsences').value) || 5,
+    color: selectedColor,
+  };
+
+  // Check conflict
+  const conflict = courses.find(c => c.day == data.day && c.period == data.period && c.id !== data.id);
+  if (conflict) {
+    if (!confirm(`${DAYS[data.day]}曜${data.period}限には「${conflict.name}」が登録済みです。上書きしますか？`)) return;
+    const idx = courses.findIndex(c => c.id === conflict.id);
+    courses.splice(idx, 1);
+  }
+
+  if (editingCourseId) {
+    const idx = courses.findIndex(c => c.id === editingCourseId);
+    if (idx >= 0) courses[idx] = data; else courses.push(data);
+  } else {
+    courses.push(data);
+  }
+
+  DB.saveCourses(courses);
+  closeModal('courseModal');
+  renderTimetable();
+}
+
+function deleteCourse() {
+  if (!confirm('この授業を削除しますか？')) return;
+  const courses = DB.getCourses().filter(c => c.id !== editingCourseId);
+  DB.saveCourses(courses);
+  closeModal('courseModal');
+  renderTimetable();
+}
+
+// ─── Assignments ──────────────────────────────────────────────────────────────
+
+function renderAssignments() {
+  const list = document.getElementById('assignmentList');
+  const assignments = DB.getAssignments();
+
+  if (assignments.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="emoji">📝</div>課題はまだありません<br>「追加」ボタンから登録しましょう</div>`;
+    return;
+  }
+
+  // Sort: undone first (by due date), done last
+  const sorted = [...assignments].sort((a, b) => {
+    if (a.status === 'done' && b.status !== 'done') return 1;
+    if (a.status !== 'done' && b.status === 'done') return -1;
+    if (!a.due && !b.due) return 0;
+    if (!a.due) return 1;
+    if (!b.due) return -1;
+    return a.due.localeCompare(b.due);
+  });
+
+  list.innerHTML = sorted.map(a => {
+    const course = courseById(a.courseId);
+    const d = daysUntil(a.due);
+    let dueClass = '', dueLabel = formatDate(a.due);
+    if (d !== null) {
+      if (d < 0) { dueClass = 'overdue'; dueLabel = `${Math.abs(d)}日超過`; }
+      else if (d === 0) { dueClass = 'overdue'; dueLabel = '今日締切'; }
+      else if (d <= 3) { dueClass = 'soon'; dueLabel = `あと${d}日`; }
+      else dueLabel = `${formatDate(a.due)}（あと${d}日）`;
+    }
+    const priorityColors = { high: '#ff6b6b', medium: '#f7c94b', low: '#51cf66' };
+    return `<div class="assignment-card ${d < 0 && a.status !== 'done' ? 'overdue' : ''} ${a.status === 'done' ? 'done' : ''}">
+      <button class="status-toggle ${a.status === 'done' ? 'done' : ''}" onclick="toggleAssignment('${a.id}')"></button>
+      <div class="assignment-info">
+        <div class="assignment-title">${a.title}</div>
+        <div class="assignment-meta">
+          ${course ? `<span class="course-tag" style="background:${course.color}22;color:${course.color}">${course.name}</span>` : ''}
+          <span class="due-date ${dueClass}">${dueLabel}</span>
+        </div>
+      </div>
+      <div class="priority-dot" style="background:${priorityColors[a.priority] || '#555'}"></div>
+      <button class="delete-btn" onclick="deleteAssignment('${a.id}')">✕</button>
+    </div>`;
+  }).join('');
+
+  updateDeadlineBadge();
+}
+
+function openAssignmentModal() {
+  const courses = DB.getCourses();
+  const sel = document.getElementById('aCourse');
+  sel.innerHTML = courses.length
+    ? courses.map(c => `<option value="${c.id}">${c.name}</option>`).join('')
+    : '<option value="">授業なし</option>';
+
+  const today = new Date();
+  today.setDate(today.getDate() + 7);
+  document.getElementById('aDue').value = today.toISOString().split('T')[0];
+  document.getElementById('aTitle').value = '';
+
+  openModal('assignmentModal');
+}
+
+function saveAssignment() {
+  const title = document.getElementById('aTitle').value.trim();
+  if (!title) { alert('タイトルを入力してください'); return; }
+  const assignments = DB.getAssignments();
+  assignments.push({
+    id: uid(),
+    title,
+    courseId: document.getElementById('aCourse').value,
+    due: document.getElementById('aDue').value,
+    priority: document.getElementById('aPriority').value,
+    status: 'todo',
+  });
+  DB.saveAssignments(assignments);
+  closeModal('assignmentModal');
+  renderAssignments();
+}
+
+function toggleAssignment(id) {
+  const assignments = DB.getAssignments();
+  const a = assignments.find(x => x.id === id);
+  if (a) a.status = a.status === 'done' ? 'todo' : 'done';
+  DB.saveAssignments(assignments);
+  renderAssignments();
+}
+
+function deleteAssignment(id) {
+  if (!confirm('この課題を削除しますか？')) return;
+  DB.saveAssignments(DB.getAssignments().filter(a => a.id !== id));
+  renderAssignments();
+}
+
+// ─── Attendance ───────────────────────────────────────────────────────────────
+
+function renderAttendance() {
+  const courses = DB.getCourses();
+  const att = DB.getAttendance();
+  const list = document.getElementById('attendanceList');
+
+  if (courses.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="emoji">📅</div>授業を登録してから<br>出欠を記録できます</div>`;
+    return;
+  }
+
+  list.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">` +
+    courses.map(c => {
+      const courseAtt = att[c.id] || { present: 0, absent: 0, late: 0 };
+      const total = courseAtt.present + courseAtt.absent + courseAtt.late;
+      const remaining = c.maxAbsences - courseAtt.absent - Math.floor(courseAtt.late / 2);
+      const pct = total > 0 ? (courseAtt.present / total * 100) : 100;
+      const remClass = remaining <= 0 ? 'danger' : remaining <= 2 ? 'warning' : 'ok';
+      const barColor = remaining <= 0 ? '#ff6b6b' : remaining <= 2 ? '#f7c94b' : '#51cf66';
+
+      return `<div class="att-course-card">
+        <div class="att-header">
+          <div class="course-color-dot" style="background:${c.color}"></div>
+          <div class="att-info">
+            <div class="att-name">${c.name}</div>
+            <div class="att-sub">出席 ${courseAtt.present} / 欠席 ${courseAtt.absent} / 遅刻 ${courseAtt.late}</div>
+          </div>
+          <div class="att-remaining">
+            <div class="att-remaining-num ${remClass}">${Math.max(0, remaining)}</div>
+            <div class="att-remaining-label">回休める</div>
+          </div>
+        </div>
+        <div class="att-bar">
+          <div class="att-bar-fill" style="width:${pct}%;background:${barColor}"></div>
+        </div>
+        <div class="att-controls">
+          <button class="att-btn present" onclick="recordAtt('${c.id}','present')">✓ 出席</button>
+          <button class="att-btn absent" onclick="recordAtt('${c.id}','absent')">✕ 欠席</button>
+          <button class="att-btn" onclick="recordAtt('${c.id}','late')">⏰ 遅刻</button>
+          ${total > 0 ? `<button class="att-btn" onclick="undoAtt('${c.id}')">↩ 取消</button>` : ''}
+        </div>
+      </div>`;
+    }).join('') + `</div>`;
+}
+
+function recordAtt(courseId, type) {
+  const att = DB.getAttendance();
+  if (!att[courseId]) att[courseId] = { present: 0, absent: 0, late: 0, history: [] };
+  att[courseId][type]++;
+  att[courseId].history = att[courseId].history || [];
+  att[courseId].history.push({ type, date: new Date().toISOString().split('T')[0] });
+  DB.saveAttendance(att);
+  renderAttendance();
+}
+
+function undoAtt(courseId) {
+  const att = DB.getAttendance();
+  if (!att[courseId] || !att[courseId].history || att[courseId].history.length === 0) return;
+  const last = att[courseId].history.pop();
+  if (att[courseId][last.type] > 0) att[courseId][last.type]--;
+  DB.saveAttendance(att);
+  renderAttendance();
+}
+
+// ─── GPA ──────────────────────────────────────────────────────────────────────
+
+function renderGPA() {
+  const courses = DB.getCourses();
+  const grades = DB.getGrades();
+  const rows = document.getElementById('gpaRows');
+
+  if (courses.length === 0) {
+    rows.innerHTML = `<div class="empty-state" style="padding:20px 0"><div class="emoji">📊</div>授業を登録するとGPA計算できます</div>`;
+    document.getElementById('gpaNumber').textContent = '—';
+    document.getElementById('gpaMeter').style.width = '0%';
+    return;
+  }
+
+  rows.innerHTML = courses.map(c => {
+    const grade = grades[c.id] || '—';
+    const options = ['S','A','B','C','D','F','—'].map(g =>
+      `<option value="${g}" ${g === grade ? 'selected' : ''}>${g}</option>`
+    ).join('');
+    const pts = GRADE_POINTS[grade];
+    return `<div class="gpa-row">
+      <div class="course-color-dot" style="background:${c.color}"></div>
+      <div class="gpa-course-name" title="${c.name}">${c.name}</div>
+      <select class="gpa-grade-select" onchange="updateGrade('${c.id}',this.value)">${options}</select>
+      <div class="gpa-points">${pts !== null ? pts.toFixed(1) : '—'}</div>
+      <div style="font-size:11px;color:var(--text2);width:30px">${c.credits}単位</div>
+    </div>`;
+  }).join('');
+
+  calcGPA();
+}
+
+function updateGrade(courseId, grade) {
+  const grades = DB.getGrades();
+  grades[courseId] = grade;
+  DB.saveGrades(grades);
+  calcGPA();
+}
+
+function calcGPA() {
+  const courses = DB.getCourses();
+  const grades = DB.getGrades();
+  let totalPoints = 0, totalCredits = 0;
+
+  courses.forEach(c => {
+    const g = grades[c.id] || '—';
+    const pts = GRADE_POINTS[g];
+    if (pts !== null) {
+      totalPoints += pts * c.credits;
+      totalCredits += c.credits;
+    }
+  });
+
+  const gpa = totalCredits > 0 ? (totalPoints / totalCredits) : null;
+  const display = gpa !== null ? gpa.toFixed(2) : '—';
+  document.getElementById('gpaNumber').textContent = display;
+  document.getElementById('gpaMeter').style.width = gpa !== null ? `${(gpa / 4.0 * 100)}%` : '0%';
+}
+
+// ─── Modal Utils ──────────────────────────────────────────────────────────────
+
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+// ─── Demo Data ────────────────────────────────────────────────────────────────
+
+function loadDemoData() {
+  if (DB.getCourses().length > 0) return; // already have data
+
+  const courses = [
+    { id: uid(), name: '線形代数学', day: 0, period: 1, room: 'A棟201', credits: 2, teacher: '山田 教授', maxAbsences: 5, color: '#7c6ef0' },
+    { id: uid(), name: '英語コミュニケーション', day: 0, period: 3, room: 'B棟105', credits: 2, teacher: 'Smith 准教授', maxAbsences: 4, color: '#4ecdc4' },
+    { id: uid(), name: 'プログラミング基礎', day: 1, period: 2, room: '情報棟301', credits: 4, teacher: '田中 講師', maxAbsences: 6, color: '#f7c94b' },
+    { id: uid(), name: '経済学入門', day: 2, period: 1, room: 'C棟408', credits: 2, teacher: '鈴木 教授', maxAbsences: 5, color: '#51cf66' },
+    { id: uid(), name: '統計学', day: 3, period: 4, room: 'D棟102', credits: 2, teacher: '佐藤 准教授', maxAbsences: 4, color: '#ff9f43' },
+    { id: uid(), name: '哲学概論', day: 4, period: 2, room: 'E棟204', credits: 2, teacher: '中村 教授', maxAbsences: 5, color: '#fd79a8' },
+  ];
+  DB.saveCourses(courses);
+
+  const today = new Date();
+  const fmt = (d) => d.toISOString().split('T')[0];
+  const addDays = (n) => { const d = new Date(today); d.setDate(d.getDate() + n); return d; };
+
+  DB.saveAssignments([
+    { id: uid(), title: '線形代数 第5回レポート', courseId: courses[0].id, due: fmt(addDays(2)), priority: 'high', status: 'todo' },
+    { id: uid(), title: 'プログラミング 課題3', courseId: courses[2].id, due: fmt(addDays(5)), priority: 'medium', status: 'todo' },
+    { id: uid(), title: '英語 単語テスト対策', courseId: courses[1].id, due: fmt(addDays(1)), priority: 'high', status: 'todo' },
+    { id: uid(), title: '経済学 読書感想文', courseId: courses[3].id, due: fmt(addDays(14)), priority: 'low', status: 'todo' },
+  ]);
+
+  const att = {};
+  courses.forEach(c => { att[c.id] = { present: 8, absent: 1, late: 0, history: [] }; });
+  att[courses[0].id].absent = 3;
+  DB.saveAttendance(att);
+
+  const grades = {};
+  grades[courses[0].id] = 'B';
+  grades[courses[2].id] = 'A';
+  DB.saveGrades(grades);
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+
+loadDemoData();
+initHeader();
+renderTimetable();
+</script>
+
+  <!-- Install Banner HTML -->
+  <div id="installBanner">
+    <div class="install-icon">📱</div>
+    <div class="install-text">
+      <strong>ホーム画面に追加</strong>
+      <span>オフラインでも使えます</span>
+    </div>
+    <div class="install-actions">
+      <button class="btn-install" id="installBtn">追加する</button>
+      <button class="btn-dismiss" id="dismissBtn">後で</button>
+    </div>
+  </div>
+
+  <div id="offlineBar">📡 オフラインです — データはローカルに保存されています</div>
+  <div id="updateToast" onclick="applyUpdate()">🔄 新しいバージョンがあります。タップして更新</div>
+
+  <!-- Splash Screen -->
+  <div id="splash">
+    <div class="splash-logo">Campus<span>OS</span></div>
+    <div class="splash-sub">大学生活管理アプリ</div>
+    <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+  </div>
+
+  <script>
+  // ─── PWA: Service Worker Registration ────────────────────────────────────────
+  let deferredPrompt = null;
+  let swReg = null;
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', async () => {
+      try {
+        swReg = await navigator.serviceWorker.register('./sw.js');
+        console.log('[CampusOS] SW registered:', swReg.scope);
+
+        // Check for updates
+        swReg.addEventListener('updatefound', () => {
+          const newWorker = swReg.installing;
+          newWorker.addEventListener('statechange', () => {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              document.getElementById('updateToast').classList.add('show');
+            }
+          });
+        });
+      } catch (e) {
+        console.warn('[CampusOS] SW registration failed:', e);
+      }
+    });
+  }
+
+  function applyUpdate() {
+    if (swReg && swReg.waiting) {
+      swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+    }
+    document.getElementById('updateToast').classList.remove('show');
+    window.location.reload();
+  }
+
+  // ─── PWA: Install Prompt ──────────────────────────────────────────────────────
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    // Show banner after 3 seconds if not already installed
+    setTimeout(() => {
+      if (!window.matchMedia('(display-mode: standalone)').matches) {
+        document.getElementById('installBanner').classList.add('show');
+      }
+    }, 3000);
+  });
+
+  document.getElementById('installBtn').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById('installBanner').classList.remove('show');
+    if (outcome === 'accepted') showToast('✅ ホーム画面に追加しました！');
+  });
+
+  document.getElementById('dismissBtn').addEventListener('click', () => {
+    document.getElementById('installBanner').classList.remove('show');
+  });
+
+  // ─── PWA: Offline Detection ───────────────────────────────────────────────────
+  function updateOnlineStatus() {
+    const bar = document.getElementById('offlineBar');
+    if (!navigator.onLine) {
+      bar.classList.add('show');
+    } else {
+      bar.classList.remove('show');
+    }
+  }
+  window.addEventListener('online', updateOnlineStatus);
+  window.addEventListener('offline', updateOnlineStatus);
+  updateOnlineStatus();
+
+  // ─── Toast Helper ─────────────────────────────────────────────────────────────
+  function showToast(msg) {
+    const t = document.getElementById('updateToast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // ─── Splash Screen ────────────────────────────────────────────────────────────
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.getElementById('splash').classList.add('hidden');
+      setTimeout(() => document.getElementById('splash').remove(), 400);
+    }, 900);
+  });
+  <\/script>
+
+</body>
+</html>
